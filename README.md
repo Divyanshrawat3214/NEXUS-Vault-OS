@@ -18,7 +18,7 @@ The desktop application is under `desktop/`:
 - `desktop/nexus_core/database.py` — SQLite vault metadata, encrypted names, audit events and settings.
 - `desktop/nexus_core/auth.py` — master-password verifier, persistent failed-login lockout and expiring in-memory sessions.
 - `desktop/nexus_core/hardware.py` — fail-closed Arduino USB-presence handshake (Mode A).
-- `desktop/nexus_ui/` and `desktop/main.py` — PySide6 setup/login flow and dashboard.
+- `desktop/nexus_ui/` and `desktop/main.py` — PySide6 setup/login flow and dashboard, including a warning before exporting plaintext outside the vault.
 - `desktop/tests/` — unit tests for crypto, database, authentication, vault operations and serial protocol behavior.
 
 The GUI supports master-password setup/login, USB-presence gating, session expiry, vault creation, encrypted file import, filename reveal, export, deletion of the encrypted copy, and a Security Center view of recent local audit events. Passwords, file contents and original filenames are not intentionally logged. Configurable session timeout (60–3600 seconds) is available in the Security Center and takes effect on the next launch.
@@ -41,7 +41,7 @@ The Windows GitHub Actions workflow at `.github/workflows/windows-desktop-build.
 - Inno Setup successfully compiled `NEXUS-Vault-Setup.exe`; installer existence was verified.
 - Artifacts `NEXUS-Vault-Installer` and `NEXUS-Vault-Windows` were uploaded.
 
-The installer artifact is a CI artifact, not yet a fully verified public release. GitHub Actions artifact downloads are available from the run page and expire after the configured retention period. The installer is currently unsigned, so Windows SmartScreen may display a warning.
+The installer artifact is a CI artifact, not yet a fully verified public release. GitHub Actions artifact downloads are available from the run page and expire after the configured retention period. The workflow now audits resolved Python dependencies and uploads the audit report, plus a SHA-256 manifest for the installer and main executable. The audit is non-blocking while findings are reviewed; inspect its report before distribution. Optional Authenticode signing is supported when a trusted PFX certificate and password are configured as GitHub Actions secrets. Without those secrets the artifact remains explicitly unsigned, so Windows SmartScreen may display a warning. See [Windows release verification](./docs/RELEASE-VERIFICATION.md).
 
 For a manual build on Windows:
 
@@ -73,6 +73,9 @@ Cloud synchronization and remote access are not implemented. They will not be ad
 - [x] Desktop CI tests (30 passed on Windows packaging runner)
 - [x] Windows standalone build and installer packaging workflow
 - [x] Windows installer artifact generated and uploaded by GitHub Actions
+- [x] Export flow warns that decrypted files are plaintext outside NEXUS protection
+- [x] Windows CI dependency-audit report and SHA-256 release manifest added
+- [ ] Configure trusted code-signing certificate and verify signed release on a clean Windows machine
 - [ ] Install and launch the installer on the target Windows PC
 - [ ] Verify the physical UNO R3 firmware protocol on COM11 and disconnect fail-closed behavior
 - [ ] Complete target-PC vault import/export/delete/relaunch checks
