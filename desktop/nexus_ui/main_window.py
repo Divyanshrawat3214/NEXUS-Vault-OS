@@ -263,6 +263,19 @@ class MainWindow(QMainWindow):
         destination_dir = QFileDialog.getExistingDirectory(self, "Choose export folder")
         if not destination_dir:
             return
+        warning = QMessageBox.warning(
+            self,
+            "Export outside NEXUS protection",
+            "Export creates a decrypted, plaintext copy in the selected folder. "
+            "That copy is outside NEXUS vault encryption and may be accessible to "
+            "other apps, backups, cloud sync or malware on this Windows account. "
+            "Choose a trusted location and protect or remove the exported copy yourself. "
+            "Continue?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
+            QMessageBox.StandardButton.Cancel,
+        )
+        if warning != QMessageBox.StandardButton.Yes:
+            return
         try:
             output = self.vault_service.export_with_original_name(
                 record_id, destination_dir, password
