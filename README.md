@@ -21,7 +21,7 @@ The desktop foundation is now being developed under `desktop/`:
 - `desktop/nexus_ui/` and `desktop/main.py` — initial PySide6 setup/login flow and dashboard.
 - `desktop/tests/` — unit tests for crypto, database, authentication and serial protocol behavior.
 
-This is an **in-progress foundation**, not a complete vault release. The GUI currently supports master-password setup/login, USB presence gating, session expiry, vault creation, encrypted file import, filename reveal, export, deletion of the encrypted copy, and a Security Center view of recent local audit events. Authentication outcomes and device-verification outcomes are added to the audit log; passwords, file contents and original filenames are not logged. Physical secure erasure is not claimed: SSD wear-levelling and filesystem snapshots can retain remnants. Configurable session timeout (60–3600 seconds) is now available in the Security Center and takes effect on the next launch. Additional security settings, packaging, and end-to-end verification remain outstanding. The newly committed desktop tests have not yet been executed against this repository revision.
+This is an **in-progress foundation**, not a complete vault release. The GUI currently supports master-password setup/login, USB presence gating, session expiry, vault creation, encrypted file import, filename reveal, export, deletion of the encrypted copy, and a Security Center view of recent local audit events. Authentication outcomes and device-verification outcomes are added to the audit log; passwords, file contents and original filenames are not logged. Physical secure erasure is not claimed: SSD wear-levelling and filesystem snapshots can retain remnants. Configurable session timeout (60–3600 seconds) is available in the Security Center and takes effect on the next launch. The GitHub Actions run for the current desktop implementation completed successfully: 30 tests passed and Python module compilation succeeded on Python 3.11. Additional security settings, packaging, Windows GUI/hardware end-to-end verification, and a Windows executable build remain outstanding.
 
 ## Hardware verification baseline
 
@@ -37,9 +37,11 @@ USB-presence mode is the supported mode for this build plan. Challenge-response 
 - [ ] Verify portfolio in a browser and publish Pages
 - [x] Commit the initial desktop core, SQLite/authentication layers, Arduino presence client and PySide6 dashboard
 - [ ] Verify the serial command/response against the installed Arduino firmware
-- [ ] Run the committed desktop test suite and fix any failures
+- [x] Run desktop test suite in GitHub Actions (30 passed; Python 3.11)
+- [ ] Verify the Windows GUI and Arduino handshake on the target PC
 - [x] Implement encrypted file import, listing, export and encrypted-copy deletion flows
 - [x] Add initial Security Center audit-log view and filename reveal control
 - [x] Add configurable session timeout (60–3600 seconds; applies next launch)
-- [ ] Add configurable security settings and end-to-end tests
+- [x] Add configurable session timeout (60–3600 seconds; applies next launch)
+- [ ] Add further security settings and end-to-end tests
 - [ ] Build and verify the Windows executable
