@@ -100,7 +100,6 @@ jobs:
           Get-Item $installer | Format-List FullName,Length
 
       - name: Sign Windows binaries when a signing certificate is configured
-        if: ${{ secrets.NEXUS_SIGNING_CERT_BASE64 != '' && secrets.NEXUS_SIGNING_CERT_PASSWORD != '' }}
         shell: pwsh
         env:
           SIGNING_CERT_BASE64: ${{ secrets.NEXUS_SIGNING_CERT_BASE64 }}
