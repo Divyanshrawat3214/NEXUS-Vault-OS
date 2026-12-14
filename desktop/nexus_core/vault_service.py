@@ -71,13 +71,10 @@ class VaultService:
     ) -> Path:
         record = self._get_record(record_id)
         destination_path = Path(destination).expanduser().resolve()
+        if destination_path.exists():
+            raise FileExistsError("Export destination already exists; choose another filename")
         source_path = self._resolve_storage_name(record["storage_name"])
-        try:
-            decrypt_file(source_path, destination_path, password)
-        except Exception:
-            # Never leave a partial plaintext export behind.
-            destination_path.unlink(missing_ok=True)
-            raise
+        decrypt_file(source_path, destination_path, password)
         self.database.log_event("file.exported", f"Encrypted file record {record_id}")
         return destination_path
 
