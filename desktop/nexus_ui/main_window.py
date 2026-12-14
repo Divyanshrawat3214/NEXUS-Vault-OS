@@ -150,7 +150,7 @@ class MainWindow(QMainWindow):
     def ask_password(self):
         password, accepted = QInputDialog.getText(
             self, "Verify master password", "Master password:",
-            QInputDialog.EchoMode.Password,
+            QLineEdit.EchoMode.Password,
         )
         return password if accepted else None
 
