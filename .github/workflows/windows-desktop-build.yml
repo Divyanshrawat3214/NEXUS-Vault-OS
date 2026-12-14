@@ -59,7 +59,42 @@ jobs:
           }
           Get-Item $exe | Format-List FullName,Length
 
-      - name: Upload Windows build artifact
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          choco install innosetup --yes --no-progress
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\\ISCC.exe'
+          if (-not (Test-Path $iscc)) {
+            throw "Inno Setup compiler was not found: $iscc"
+          }
+
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\\ISCC.exe'
+          & $iscc 'desktop/installer/NEXUS-Vault.iss'
+          if ($LASTEXITCODE -ne 0) {
+            throw "Inno Setup failed with exit code $LASTEXITCODE"
+          }
+
+      - name: Verify installer exists
+        shell: pwsh
+        run: |
+          $installer = "desktop/dist/installer/NEXUS-Vault-Setup.exe"
+          if (-not (Test-Path $installer)) {
+            throw "Expected installer was not generated: $installer"
+          }
+          Get-Item $installer | Format-List FullName,Length
+
+      - name: Upload installable Windows setup
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXUS-Vault-Installer
+          path: desktop/dist/installer/NEXUS-Vault-Setup.exe
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload portable Windows build
         uses: actions/upload-artifact@v4
         with:
           name: NEXUS-Vault-Windows
