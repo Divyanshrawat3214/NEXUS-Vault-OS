@@ -10,6 +10,7 @@ import secrets
 import struct
 from pathlib import Path
 
+from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 
@@ -58,7 +59,7 @@ def decrypt_bytes(blob: bytes, password: str) -> bytes:
         return AESGCM(derive_key(password, salt)).decrypt(
             nonce, blob[HEADER.size :], MAGIC
         )
-    except (ValueError, Exception) as exc:
+    except (InvalidTag, ValueError) as exc:
         # InvalidTag and malformed key material must fail closed.
         raise VaultCryptoError("Authentication failed: wrong password or damaged file") from exc
 
