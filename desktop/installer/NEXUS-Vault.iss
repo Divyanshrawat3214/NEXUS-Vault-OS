@@ -17,7 +17,6 @@ ArchitecturesAllowed=x64
 ArchitecturesInstallIn64BitMode=x64
 OutputDir=..\dist\installer
 OutputBaseFilename=NEXUS-Vault-Setup
-SetupIconFile=
 UninstallDisplayIcon={app}\{#MyAppExeName}
 WizardStyle=modern
 Compression=lzma2
