@@ -60,9 +60,9 @@ For normal installation, run `NEXUS-Vault-Setup.exe` and follow the installer. T
 
 ## Security and release roadmap
 
-See [docs/SECURITY-AND-RELEASE-ROADMAP.md](./docs/SECURITY-AND-RELEASE-ROADMAP.md) for the complete remaining checklist, threat model, cloud/remote-access prerequisites and definition of done.
+See [docs/SECURITY-AND-RELEASE-ROADMAP.md](./docs/SECURITY-AND-RELEASE-ROADMAP.md) for the complete remaining checklist and release gates. The [cloud sync architecture](./docs/CLOUD-SYNC-ARCHITECTURE.md) specifies a client-side-encrypted, ciphertext-only service; it is a design proposal, not a deployed backend. Hosting provider, region, identity, retention and recovery decisions are still required. [Endpoint security and deletion policy](./docs/ENDPOINT-SECURITY-AND-DELETION.md) documents the malware/keylogger boundary and why ordinary SSD deletion is not physical secure erasure.
 
-Cloud synchronization and remote access require explicit provider, hosting, identity, privacy, retention and threat-model decisions. They are not implemented and will not be added as unauthenticated shortcuts. Stronger hardware authentication requires a secure provisioning design; a secret stored in ordinary UNO flash is not tamper-resistant.
+Cloud synchronization and remote access are not implemented. They will not be added as unauthenticated shortcuts. Stronger hardware authentication requires a secure provisioning design; a secret stored in ordinary UNO flash is not tamper-resistant.
 
 ## Current status
 
@@ -77,7 +77,10 @@ Cloud synchronization and remote access require explicit provider, hosting, iden
 - [ ] Verify the physical UNO R3 firmware protocol on COM11 and disconnect fail-closed behavior
 - [ ] Complete target-PC vault import/export/delete/relaunch checks
 - [ ] Design and test cryptographic challenge-response with an honest hardware trust model
-- [ ] Decide cloud provider, identity, data region, retention and encryption architecture before implementing sync
-- [ ] Implement authenticated remote access only after the cloud/API threat model is approved
+- [x] Document client-side-encrypted cloud sync and authenticated remote API architecture (implementation/deployment pending)
+- [x] Document endpoint compromise/keylogger limitations and honest SSD deletion claims
+- [ ] Decide cloud provider, identity, data region, retention and recovery model before implementation
+- [ ] Implement and test authenticated cloud sync API and ciphertext object storage
+- [ ] Implement remote account access only through the authenticated cloud API; no inbound desktop control port
 - [ ] Complete endpoint hardening, dependency/provenance review and signed release process
-- [ ] Review crypto-erasure/key-management design; do not claim physical SSD erasure
+- [ ] Design and test per-file key management/crypto-erasure; do not claim physical SSD erasure
