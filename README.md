@@ -35,7 +35,7 @@ The Windows GitHub Actions workflow at `.github/workflows/windows-desktop-build.
 
 **Latest verified packaging run:** [GitHub Actions run #4](https://github.com/Divyanshrawat3214/NEXUS-Vault-OS/actions/runs/49288531558)
 
-- 30 desktop tests passed on the Windows runner (Python 3.11).
+- 37 desktop tests passed on the Windows runner (Python 3.11) after the first Supabase transport was added. Four additional static migration guard tests are awaiting CI.
 - Python module compilation succeeded.
 - Standalone application executable was generated and checked.
 - Inno Setup successfully compiled `NEXUS-Vault-Setup.exe`; installer existence was verified.
