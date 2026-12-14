@@ -44,7 +44,7 @@ The publishable key is not a user credential; authorization must come from the u
 
 - Supabase project provisioning, deployment, region selection and Auth settings.
 - Desktop account sign-up/sign-in UI and secure session persistence/revocation.
-- Cloud vault/object client, upload/download, retries, resumable large-file uploads and conflict handling.
+- Cloud vault/object client has an initial authenticated transport implementation in `desktop/nexus_core/cloud.py`; UI wiring, retries, resumable uploads and conflict handling remain pending.
 - Device registration and device revocation UX.
 - End-to-end tests against a real Supabase project and cross-account isolation.
 - Account export/deletion, retention, backup and recovery workflows.
