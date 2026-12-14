@@ -185,6 +185,9 @@ class MainWindow(QMainWindow):
         description.setWordWrap(True)
         description.setStyleSheet("color:#a7a2b2;")
         layout.addWidget(description)
+        timeout_button = QPushButton("Configure session timeout")
+        timeout_button.clicked.connect(self.configure_session_timeout)
+        layout.addWidget(timeout_button)
         events = QListWidget()
         for event in self.database.list_events(200):
             line = f"{event['created_at']}   ·   {event['event_type']} — {event['detail']}"
@@ -196,6 +199,26 @@ class MainWindow(QMainWindow):
         close_button.clicked.connect(dialog.accept)
         layout.addWidget(close_button)
         dialog.exec()
+
+    def configure_session_timeout(self):
+        current = self.database.get_setting("session_timeout_seconds", "900")
+        try:
+            current_seconds = int(current)
+        except (TypeError, ValueError):
+            current_seconds = 900
+        if not 60 <= current_seconds <= 3600:
+            current_seconds = 900
+        seconds, accepted = QInputDialog.getInt(
+            self, "Session timeout",
+            "Lock NEXUS after inactivity (seconds). Applies next launch:",
+            current_seconds, 60, 3600, 60,
+        )
+        if accepted:
+            self.database.set_setting("session_timeout_seconds", str(seconds))
+            QMessageBox.information(
+                self, "Setting saved",
+                "Session timeout saved. It will apply the next time NEXUS starts.",
+            )
 
     def create_vault(self):
         name, accepted = QInputDialog.getText(self, "Create vault", "Vault name:")
