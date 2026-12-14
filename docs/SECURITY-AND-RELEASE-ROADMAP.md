@@ -4,7 +4,7 @@ This document separates work that can be implemented and tested in the repositor
 
 ## Verified in CI (2026-12-14)
 
-- [x] Desktop test suite: 30 tests passed on the Windows packaging runner (Python 3.11).
+- [x] Desktop test suite: 37 tests passed on the Windows runner (Python 3.11) after the first cloud transport was added; four additional static Supabase migration guard tests were added in commit `ff0141d` and are awaiting CI.
 - [x] Python module compilation.
 - [x] PyInstaller standalone application generated and checked.
 - [x] Inno Setup compiled `NEXUS-Vault-Setup.exe` successfully.
