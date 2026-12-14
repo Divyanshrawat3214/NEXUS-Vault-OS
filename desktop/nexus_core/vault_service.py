@@ -51,6 +51,7 @@ class VaultService:
         return record_id
 
     def list_files(self, vault_id: int, password: str) -> list[dict]:
+        self._vault_dir(vault_id)
         result = []
         for record in self.database.list_records(vault_id):
             encrypted_name = record["encrypted_original_name"]
