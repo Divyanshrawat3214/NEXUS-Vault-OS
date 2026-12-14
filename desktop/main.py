@@ -63,7 +63,14 @@ def main() -> int:
 
     database = Database(default_database_path())
     database.initialize()
-    auth = AuthManager(database)
+    timeout_value = database.get_setting("session_timeout_seconds", "900")
+    try:
+        session_timeout = int(timeout_value)
+    except (TypeError, ValueError):
+        session_timeout = 900
+    if not 60 <= session_timeout <= 3600:
+        session_timeout = 900
+    auth = AuthManager(database, session_timeout_seconds=session_timeout)
 
     if not auth.is_configured():
         setup = PasswordDialog(setup=True)
