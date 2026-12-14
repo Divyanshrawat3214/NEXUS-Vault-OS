@@ -1,0 +1,68 @@
+name: Windows desktop build
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "desktop/**"
+      - ".github/workflows/windows-desktop-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: desktop/requirements-build.txt
+
+      - name: Install application and packaging dependencies
+        working-directory: desktop
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-build.txt
+
+      - name: Run desktop tests
+        working-directory: desktop
+        run: python -m pytest -q
+
+      - name: Compile application modules
+        working-directory: desktop
+        run: python -m compileall -q main.py nexus_core nexus_ui
+
+      - name: Build standalone Windows application
+        working-directory: desktop
+        run: >
+          python -m PyInstaller
+          --noconfirm
+          --clean
+          --windowed
+          --name NEXUS-Vault
+          --collect-all PySide6
+          --collect-all shiboken6
+          main.py
+
+      - name: Verify executable exists
+        shell: pwsh
+        run: |
+          $exe = "desktop/dist/NEXUS-Vault/NEXUS-Vault.exe"
+          if (-not (Test-Path $exe)) {
+            throw "Expected executable was not generated: $exe"
+          }
+          Get-Item $exe | Format-List FullName,Length
+
+      - name: Upload Windows build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXUS-Vault-Windows
+          path: desktop/dist/NEXUS-Vault/
+          if-no-files-found: error
+          retention-days: 14
