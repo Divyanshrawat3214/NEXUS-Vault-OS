@@ -26,7 +26,7 @@ This is an **in-progress foundation**, not a complete vault release. The GUI cur
 
 ## Windows desktop build
 
-A Windows GitHub Actions workflow at `.github/workflows/windows-desktop-build.yml` builds the PySide6 application with PyInstaller on a Windows runner. It runs the desktop tests and Python compilation before packaging, verifies that `NEXUS-Vault.exe` exists, and uploads the complete onedir distribution as the `NEXUS-Vault-Windows` workflow artifact.
+A Windows GitHub Actions workflow at `.github/workflows/windows-desktop-build.yml` builds the PySide6 application with PyInstaller on a Windows runner, then packages it with Inno Setup 6 into a standard Windows installer (`NEXUS-Vault-Setup.exe`). It runs tests and compilation first, verifies both the app executable and installer, and uploads `NEXUS-Vault-Installer` plus the optional portable `NEXUS-Vault-Windows` folder artifact.
 
 To build manually on Windows:
 
@@ -39,7 +39,7 @@ python -m pytest -q
 python -m PyInstaller --noconfirm --clean --windowed --name NEXUS-Vault --collect-all PySide6 --collect-all shiboken6 main.py
 ```
 
-The distributable is the entire `desktop/dist/NEXUS-Vault/` folder, not just the EXE. Keep the folder structure intact when copying or sharing it. The app stores its database and encrypted files under the current Windows user's local application-data directory. A successful CI build proves packaging completed on the runner; it does not replace a launch test on the target Windows PC or a physical Arduino COM-port test.
+For normal installation, use the generated `NEXUS-Vault-Setup.exe` artifact: run it, follow the installer, then launch NEXUS Vault OS from the Start menu (or optional desktop shortcut). The portable alternative is the entire `desktop/dist/NEXUS-Vault/` folder, not just the EXE. The installer places program files under Program Files; the app stores its database and encrypted files under the current Windows user's local application-data directory, so uninstalling the app does not intentionally remove vault data. A successful CI build proves the installer was generated, not that it has been exercised on the target PC; first launch, Windows SmartScreen behavior, and physical Arduino COM-port verification remain required before calling this a tested release.
 
 ## Hardware verification baseline
 
@@ -60,7 +60,7 @@ USB-presence mode is the supported mode for this build plan. Challenge-response 
 - [x] Implement encrypted file import, listing, export and encrypted-copy deletion flows
 - [x] Add initial Security Center audit-log view and filename reveal control
 - [x] Add configurable session timeout (60–3600 seconds; applies next launch)
-- [x] Add configurable session timeout (60–3600 seconds; applies next launch)
 - [ ] Add further security settings and end-to-end tests
-- [ ] Verify Windows packaging workflow and download its artifact
+- [ ] Verify Windows installer workflow and download its artifact
+- [ ] Install and launch the setup on the target Windows PC; verify Arduino COM11
 - [ ] Launch the packaged app on the target Windows PC and verify Arduino COM11
