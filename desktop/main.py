@@ -78,6 +78,7 @@ def main() -> int:
         except (ValueError, AuthenticationError) as exc:
             QMessageBox.warning(None, "Setup failed", str(exc))
             return 1
+        database.log_event("security.password_configured", "Master password configured")
 
     login = PasswordDialog()
     if login.exec() != QDialog.DialogCode.Accepted:
@@ -85,13 +86,16 @@ def main() -> int:
     try:
         session = auth.authenticate(login.values()[0])
     except AuthenticationError as exc:
+        database.log_event("security.authentication_failed", "Master password authentication failed")
         QMessageBox.critical(None, "Unlock failed", str(exc))
         return 1
+    database.log_event("security.authentication_succeeded", "Master password authentication succeeded")
 
     try:
         hardware = ArduinoController(port="COM11", baud=9600)
         hardware.verify_presence()
     except HardwareError as exc:
+        database.log_event("security.device_verification_failed", "Arduino USB presence verification failed")
         auth.logout(session.token)
         QMessageBox.critical(
             None,
@@ -100,6 +104,7 @@ def main() -> int:
         )
         return 2
 
+    database.log_event("security.device_verified", "Arduino UNO R3 USB presence verified")
     storage_root = default_database_path().parent / "encrypted-files"
     vault_service = VaultService(database, storage_root)
     window = MainWindow(database, auth, session.token, vault_service)
