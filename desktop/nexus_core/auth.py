@@ -6,7 +6,6 @@ import secrets
 import time
 from dataclasses import dataclass
 
-from cryptography.exceptions import InvalidKey
 from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 
 from .database import Database
@@ -83,6 +82,8 @@ class AuthManager:
             raise ValueError("Master password is too long")
         salt = secrets.token_bytes(_SALT_BYTES)
         verifier = self._derive(password, salt)
+        if self.is_configured():
+            raise AuthenticationError("A master password is already configured")
         with self.database.connection() as db:
             try:
                 db.execute(
@@ -90,12 +91,10 @@ class AuthManager:
                        VALUES(1, ?, ?)""",
                     (salt, verifier),
                 )
-            except Exception as exc:
-                if self.is_configured():
-                    raise AuthenticationError(
-                        "A master password is already configured"
-                    ) from exc
-                raise
+            except __import__("sqlite3").IntegrityError as exc:
+                raise AuthenticationError(
+                    "A master password is already configured"
+                ) from exc
 
     def authenticate(self, password: str) -> Session:
         now = self._clock()
