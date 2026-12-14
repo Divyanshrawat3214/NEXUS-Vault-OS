@@ -35,9 +35,9 @@ def _validate_project_config(url: str, publishable_key: str) -> None:
     if not isinstance(publishable_key, str) or not publishable_key.strip():
         raise CloudConfigurationError("Supabase publishable key is required")
     lowered = publishable_key.lower()
-    if lowered.startswith("sb_secret_") or "service_role" in lowered:
+    if not lowered.startswith("sb_publishable_"):
         raise CloudConfigurationError(
-            "A Supabase secret/service-role key must never be used by the desktop app"
+            "Use a Supabase publishable key; secret and legacy service-role keys are forbidden"
         )
 
 
