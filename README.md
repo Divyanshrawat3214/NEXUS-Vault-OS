@@ -1,6 +1,6 @@
 # NEXUS Vault OS
 
-NEXUS is planned as a Windows desktop encrypted-file vault with Arduino UNO R3 USB-presence verification, a security center, and a personal portfolio.
+NEXUS is a Windows desktop encrypted-file vault with Arduino UNO R3 USB-presence verification, a security center, and a personal portfolio.
 
 ## Public portfolio
 
@@ -10,25 +10,40 @@ A GitHub Actions workflow at `.github/workflows/pages.yml` deploys the `portfoli
 
 The contact email has intentionally not been invented. Add a verified public email address before enabling the contact link.
 
-## Desktop application implementation
+## Desktop application
 
-The desktop foundation is now being developed under `desktop/`:
+The desktop application is under `desktop/`:
 
-- `desktop/nexus_core/crypto.py` — AES-256-GCM encryption core with Scrypt key derivation.
-- `desktop/nexus_core/database.py` — SQLite schema for vault metadata, encrypted names, audit events and settings.
-- `desktop/nexus_core/auth.py` — master-password verifier, persistent failed-login lockout and in-memory expiring sessions.
+- `desktop/nexus_core/crypto.py` — AES-256-GCM file encryption with Scrypt key derivation.
+- `desktop/nexus_core/database.py` — SQLite vault metadata, encrypted names, audit events and settings.
+- `desktop/nexus_core/auth.py` — master-password verifier, persistent failed-login lockout and expiring in-memory sessions.
 - `desktop/nexus_core/hardware.py` — fail-closed Arduino USB-presence handshake (Mode A).
-- `desktop/nexus_ui/` and `desktop/main.py` — initial PySide6 setup/login flow and dashboard.
-- `desktop/tests/` — unit tests for crypto, database, authentication and serial protocol behavior.
+- `desktop/nexus_ui/` and `desktop/main.py` — PySide6 setup/login flow and dashboard.
+- `desktop/tests/` — unit tests for crypto, database, authentication, vault operations and serial protocol behavior.
 
-This is an **in-progress foundation**, not a complete vault release. The GUI currently supports master-password setup/login, USB presence gating, session expiry, vault creation, encrypted file import, filename reveal, export, deletion of the encrypted copy, and a Security Center view of recent local audit events. Authentication outcomes and device-verification outcomes are added to the audit log; passwords, file contents and original filenames are not logged. Physical secure erasure is not claimed: SSD wear-levelling and filesystem snapshots can retain remnants. Configurable session timeout (60–3600 seconds) is available in the Security Center and takes effect on the next launch. The GitHub Actions run for the current desktop implementation completed successfully: 30 tests passed and Python module compilation succeeded on Python 3.11. Additional security settings, packaging, Windows GUI/hardware end-to-end verification, and a Windows executable build remain outstanding.
+The GUI supports master-password setup/login, USB-presence gating, session expiry, vault creation, encrypted file import, filename reveal, export, deletion of the encrypted copy, and a Security Center view of recent local audit events. Passwords, file contents and original filenames are not intentionally logged. Configurable session timeout (60–3600 seconds) is available in the Security Center and takes effect on the next launch.
 
+### Current security boundary
 
-## Windows desktop build
+The Arduino feature currently verifies USB serial presence using an exact request/response. It is **not cryptographic hardware authentication** and can be imitated by a device that reproduces the response. Challenge-response provisioning is not implemented and must not be assumed active.
 
-A Windows GitHub Actions workflow at `.github/workflows/windows-desktop-build.yml` builds the PySide6 application with PyInstaller on a Windows runner, then packages it with Inno Setup 6 into a standard Windows installer (`NEXUS-Vault-Setup.exe`). It runs tests and compilation first, verifies both the app executable and installer, and uploads `NEXUS-Vault-Installer` plus the optional portable `NEXUS-Vault-Windows` folder artifact.
+NEXUS does not guarantee protection against malware, keyloggers, administrator-level compromise, a compromised Windows host, or plaintext files after export. Deleting an encrypted file removes its normal filesystem entry and metadata; it is not guaranteed physical secure erasure on SSDs, snapshots or backups. There is currently no cloud synchronization or remote access.
 
-To build manually on Windows:
+## Windows installer and CI
+
+The Windows GitHub Actions workflow at `.github/workflows/windows-desktop-build.yml` builds the PySide6 application with PyInstaller and packages it with Inno Setup 6.
+
+**Latest verified packaging run:** [GitHub Actions run #4](https://github.com/Divyanshrawat3214/NEXUS-Vault-OS/actions/runs/49288531558)
+
+- 30 desktop tests passed on the Windows runner (Python 3.11).
+- Python module compilation succeeded.
+- Standalone application executable was generated and checked.
+- Inno Setup successfully compiled `NEXUS-Vault-Setup.exe`; installer existence was verified.
+- Artifacts `NEXUS-Vault-Installer` and `NEXUS-Vault-Windows` were uploaded.
+
+The installer artifact is a CI artifact, not yet a fully verified public release. GitHub Actions artifact downloads are available from the run page and expire after the configured retention period. The installer is currently unsigned, so Windows SmartScreen may display a warning.
+
+For a manual build on Windows:
 
 ```powershell
 cd desktop
@@ -39,28 +54,30 @@ python -m pytest -q
 python -m PyInstaller --noconfirm --clean --windowed --name NEXUS-Vault --collect-all PySide6 --collect-all shiboken6 main.py
 ```
 
-For normal installation, use the generated `NEXUS-Vault-Setup.exe` artifact: run it, follow the installer, then launch NEXUS Vault OS from the Start menu (or optional desktop shortcut). The portable alternative is the entire `desktop/dist/NEXUS-Vault/` folder, not just the EXE. The installer places program files under Program Files; the app stores its database and encrypted files under the current Windows user's local application-data directory, so uninstalling the app does not intentionally remove vault data. A successful CI build proves the installer was generated, not that it has been exercised on the target PC; first launch, Windows SmartScreen behavior, and physical Arduino COM-port verification remain required before calling this a tested release.
+For normal installation, run `NEXUS-Vault-Setup.exe` and follow the installer. The portable alternative is the entire `desktop/dist/NEXUS-Vault/` folder, not just the EXE. The installer places program files under Program Files; the app stores its database and encrypted files under the current Windows user's local application-data directory. Uninstalling the app does not intentionally remove vault data.
 
-## Hardware verification baseline
+**Still required on the target PC:** install and launch the installer, create/unlock the vault, verify the committed serial exchange against the physical UNO R3 on COM11 at 9600 baud, test wrong/empty responses and disconnect fail-closed behavior, and exercise import/export/delete/relaunch. A successful CI build does not replace these checks.
 
-The earlier local Windows setup used an Arduino UNO R3 over USB serial at 9600 baud on COM11. A prior local source revision reportedly received repeated `NEXUS:PONG:UNO-R3-v1` responses and blocked login when the board was disconnected; 15 tests passed on that earlier revision. The current committed serial client expects `NEXUS:PING` and the exact `NEXUS:PONG:UNO-R3-v1` response. Compatibility with the currently installed firmware and the committed source has not yet been re-verified.
+## Security and release roadmap
 
-USB-presence mode is the supported mode for this build plan. Challenge-response provisioning is incomplete and must remain disabled. No claim of production security certification is made.
+See [docs/SECURITY-AND-RELEASE-ROADMAP.md](./docs/SECURITY-AND-RELEASE-ROADMAP.md) for the complete remaining checklist, threat model, cloud/remote-access prerequisites and definition of done.
+
+Cloud synchronization and remote access require explicit provider, hosting, identity, privacy, retention and threat-model decisions. They are not implemented and will not be added as unauthenticated shortcuts. Stronger hardware authentication requires a secure provisioning design; a secret stored in ordinary UNO flash is not tamper-resistant.
 
 ## Current status
 
-- [x] Initial repository documentation
-- [x] Responsive public portfolio source
-- [x] GitHub Pages deployment workflow
-- [ ] Verify portfolio in a browser and publish Pages
-- [x] Commit the initial desktop core, SQLite/authentication layers, Arduino presence client and PySide6 dashboard
-- [ ] Verify the serial command/response against the installed Arduino firmware
-- [x] Run desktop test suite in GitHub Actions (30 passed; Python 3.11)
-- [ ] Verify the Windows GUI and Arduino handshake on the target PC
-- [x] Implement encrypted file import, listing, export and encrypted-copy deletion flows
-- [x] Add initial Security Center audit-log view and filename reveal control
-- [x] Add configurable session timeout (60–3600 seconds; applies next launch)
-- [ ] Add further security settings and end-to-end tests
-- [ ] Verify Windows installer workflow and download its artifact
-- [ ] Install and launch the setup on the target Windows PC; verify Arduino COM11
-- [ ] Launch the packaged app on the target Windows PC and verify Arduino COM11
+- [x] Initial repository documentation and responsive portfolio source
+- [x] GitHub Pages deployment workflow (publishing/browser verification still pending)
+- [x] Desktop crypto, SQLite, authentication, vault service and PySide6 dashboard
+- [x] Arduino USB-presence protocol client and simulated protocol tests
+- [x] Desktop CI tests (30 passed on Windows packaging runner)
+- [x] Windows standalone build and installer packaging workflow
+- [x] Windows installer artifact generated and uploaded by GitHub Actions
+- [ ] Install and launch the installer on the target Windows PC
+- [ ] Verify the physical UNO R3 firmware protocol on COM11 and disconnect fail-closed behavior
+- [ ] Complete target-PC vault import/export/delete/relaunch checks
+- [ ] Design and test cryptographic challenge-response with an honest hardware trust model
+- [ ] Decide cloud provider, identity, data region, retention and encryption architecture before implementing sync
+- [ ] Implement authenticated remote access only after the cloud/API threat model is approved
+- [ ] Complete endpoint hardening, dependency/provenance review and signed release process
+- [ ] Review crypto-erasure/key-management design; do not claim physical SSD erasure
