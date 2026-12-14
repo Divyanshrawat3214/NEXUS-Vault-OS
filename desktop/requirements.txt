@@ -2,3 +2,4 @@ PySide6>=6.7,<7
 cryptography>=42,<47
 pyserial>=3.5,<4
 pytest>=8,<10
+supabase>=2.15,<3
