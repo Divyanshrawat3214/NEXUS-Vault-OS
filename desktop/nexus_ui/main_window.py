@@ -1,7 +1,7 @@
 """Minimal premium NEXUS dashboard built with PySide6 widgets."""
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
     QInputDialog,
     QLabel,
@@ -79,12 +79,16 @@ class MainWindow(QMainWindow):
         root_layout.addWidget(self.vault_list, 1)
 
         footer = QLabel(
-            "FOUNDATION BUILD  ·  Local SQLite metadata  ·  AES-GCM file engine"
+            "FOUNDATION BUILD  ·  Local SQLite metadata  ·  AES-GCM cryptography core"
         )
         footer.setStyleSheet("color:#777283; font-size:8pt; letter-spacing:1px;")
         root_layout.addWidget(footer)
         self.setCentralWidget(root)
         self.refresh_vaults()
+        self.session_timer = QTimer(self)
+        self.session_timer.setInterval(1000)
+        self.session_timer.timeout.connect(self.check_session)
+        self.session_timer.start()
         self.statusBar().showMessage("Session unlocked · automatic timeout enabled")
 
     def refresh_vaults(self):
@@ -104,8 +108,14 @@ class MainWindow(QMainWindow):
             self.database.create_vault(name)
             self.database.log_event("vault.created", "A vault was created")
             self.refresh_vaults()
-        except (ValueError, Exception) as exc:
+        except Exception as exc:
             QMessageBox.warning(self, "Could not create vault", str(exc))
+
+    def check_session(self):
+        if not self.auth_manager.is_session_valid(self.session_token):
+            self.session_timer.stop()
+            self.statusBar().showMessage("Session expired · vault locked")
+            self.close()
 
     def lock_session(self):
         self.auth_manager.logout(self.session_token)
