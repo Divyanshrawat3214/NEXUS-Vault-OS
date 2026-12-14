@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 import sqlite3
+from pathlib import PurePosixPath
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
@@ -128,8 +129,15 @@ class Database:
         encrypted_original_name: bytes,
         byte_size: int,
     ) -> int:
-        if not storage_name or Path(storage_name).name != storage_name:
-            raise ValueError("Storage name must be a single safe filename")
+        relative_name = PurePosixPath(storage_name)
+        if (
+            not storage_name
+            or relative_name.is_absolute()
+            or "\\" in storage_name
+            or any(part in {"", ".", ".."} for part in relative_name.parts)
+            or len(relative_name.parts) > 2
+        ):
+            raise ValueError("Storage name must be a safe relative vault path")
         if not isinstance(encrypted_original_name, bytes) or not encrypted_original_name:
             raise ValueError("Encrypted original name must be non-empty bytes")
         if isinstance(byte_size, bool) or not isinstance(byte_size, int) or byte_size < 0:
