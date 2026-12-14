@@ -7,6 +7,7 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
     QFileDialog, QInputDialog, QLabel, QMainWindow, QMessageBox, QPushButton,
     QVBoxLayout, QHBoxLayout, QWidget, QListWidget, QListWidgetItem,
+    QLineEdit, QDialog,
 )
 
 from nexus_core.vault_service import VaultService
@@ -43,6 +44,9 @@ class MainWindow(QMainWindow):
         brand.addWidget(subtitle)
         top.addLayout(brand)
         top.addStretch()
+        self.security_button = QPushButton("Security Center")
+        self.security_button.clicked.connect(self.show_security_center)
+        top.addWidget(self.security_button)
         self.lock_button = QPushButton("Lock session")
         self.lock_button.clicked.connect(self.lock_session)
         top.addWidget(self.lock_button)
@@ -76,6 +80,9 @@ class MainWindow(QMainWindow):
         files_heading.setStyleSheet("font-size:16pt; font-weight:600;")
         file_header.addWidget(files_heading)
         file_header.addStretch()
+        self.reveal_button = QPushButton("Reveal filenames")
+        self.reveal_button.clicked.connect(self.reveal_filenames)
+        file_header.addWidget(self.reveal_button)
         self.import_button = QPushButton("Import file")
         self.import_button.setObjectName("primaryButton")
         self.import_button.clicked.connect(self.import_file)
@@ -153,6 +160,42 @@ class MainWindow(QMainWindow):
             QLineEdit.EchoMode.Password,
         )
         return password if accepted else None
+
+    def reveal_filenames(self):
+        if self.selected_vault_id is None:
+            QMessageBox.information(self, "Select a vault", "Choose a vault first.")
+            return
+        password = self.ask_password()
+        if password is None:
+            return
+        self.refresh_files(password)
+
+    def show_security_center(self):
+        dialog = QDialog(self)
+        dialog.setWindowTitle("NEXUS Security Center")
+        dialog.resize(720, 480)
+        layout = QVBoxLayout(dialog)
+        heading = QLabel("Security activity")
+        heading.setStyleSheet("font-size:18pt; font-weight:600;")
+        layout.addWidget(heading)
+        description = QLabel(
+            "Recent local audit events. Passwords, file contents and original filenames "
+            "are not included in this log."
+        )
+        description.setWordWrap(True)
+        description.setStyleSheet("color:#a7a2b2;")
+        layout.addWidget(description)
+        events = QListWidget()
+        for event in self.database.list_events(200):
+            line = f"{event['created_at']}   ·   {event['event_type']} — {event['detail']}"
+            events.addItem(line)
+        if events.count() == 0:
+            events.addItem("No security events recorded yet.")
+        layout.addWidget(events, 1)
+        close_button = QPushButton("Close")
+        close_button.clicked.connect(dialog.accept)
+        layout.addWidget(close_button)
+        dialog.exec()
 
     def create_vault(self):
         name, accepted = QInputDialog.getText(self, "Create vault", "Vault name:")
