@@ -38,10 +38,14 @@ These checks require the user's Windows machine and physical board. They must no
 
 ### Cloud synchronization and remote access
 
-- [ ] Decide whether cloud sync is actually required and select a hosting/provider, data region, account model, budget and retention policy.
-- [ ] Specify client-side encryption, key separation, device authorization, TLS, token expiry/revocation, rate limits, backup/restore and conflict handling.
+- [x] Select Supabase as the cloud provider. Project region, account settings, budget and retention policy still require owner configuration.
+- [x] Add an initial Supabase schema with owner-scoped RLS and a private ciphertext-only Storage bucket; add setup and two-account security test plans.
+- [x] Add an initial Python cloud transport for Supabase Auth and client-side-encrypted upload/download, ciphertext SHA-256 verification and best-effort orphan cleanup.
+- [ ] Wire cloud sign-up/sign-in and sync into the desktop UI; implement secure token persistence/revocation and device authorization.
+- [ ] Add streaming encryption/resumable uploads, retry/idempotency, immutable versions and conflict handling; current upload cap is 100 MiB.
+- [ ] Apply the migration to a real Supabase project and pass two-account RLS/Storage isolation tests.
 - [ ] Threat-model metadata leakage, compromised accounts, server compromise and lost devices.
-- [ ] Implement sync only after the architecture and provider are explicitly selected.
+- [ ] Deploy and verify sync only after project configuration, UI integration and real-project security tests pass.
 - [ ] Add remote access only through authenticated, encrypted APIs; never expose the local SQLite database or an unauthenticated desktop control port.
 
 Cloud sync and remote access are not safe “checkbox features”: they introduce a server, identity, network attack surface, operational cost and privacy decisions. They remain out of scope until those choices are made.
@@ -56,7 +60,7 @@ Cloud sync and remote access are not safe “checkbox features”: they introduc
 
 ## Current security claims
 
-NEXUS currently uses AES-256-GCM authenticated encryption with Scrypt-derived keys for file encryption, a master-password verifier, local SQLite metadata/audit records, expiring in-memory sessions and a fail-closed Arduino USB-presence check. The Arduino check is not cryptographic hardware authentication. No cloud sync or remote access is implemented. NEXUS does not guarantee protection from a compromised host, keyloggers, malware, or plaintext after export. Deleting an encrypted file is not certified physical secure erasure.
+NEXUS currently uses AES-256-GCM authenticated encryption with Scrypt-derived keys for file encryption, a master-password verifier, local SQLite metadata/audit records, expiring in-memory sessions and a fail-closed Arduino USB-presence check. The Arduino check is not cryptographic hardware authentication. Supabase schema and an initial cloud transport are present in source, but the migration is not deployed and the desktop UI is not connected; no usable cloud sync or remote access is currently available. NEXUS does not guarantee protection from a compromised host, keyloggers, malware, or plaintext after export. Deleting an encrypted file is not certified physical secure erasure.
 
 ## Definition of done
 
