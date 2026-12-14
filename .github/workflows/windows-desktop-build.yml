@@ -29,6 +29,19 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements-build.txt
+          python -m pip install pip-audit
+
+      - name: Audit resolved Python dependencies
+        working-directory: desktop
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          pip-audit --format json --output pip-audit-report.json
+          if ($LASTEXITCODE -ne 0) {
+            "Dependency audit reported one or more findings. Review pip-audit-report.json before release." | Out-File -FilePath pip-audit-status.txt -Encoding utf8
+            exit 1
+          }
+          "No known vulnerabilities reported for the resolved environment." | Out-File -FilePath pip-audit-status.txt -Encoding utf8
 
       - name: Run desktop tests
         working-directory: desktop
@@ -86,12 +99,68 @@ jobs:
           }
           Get-Item $installer | Format-List FullName,Length
 
-      - name: Upload installable Windows setup
+      - name: Sign Windows binaries when a signing certificate is configured
+        if: ${{ secrets.NEXUS_SIGNING_CERT_BASE64 != '' && secrets.NEXUS_SIGNING_CERT_PASSWORD != '' }}
+        shell: pwsh
+        env:
+          SIGNING_CERT_BASE64: ${{ secrets.NEXUS_SIGNING_CERT_BASE64 }}
+          SIGNING_CERT_PASSWORD: ${{ secrets.NEXUS_SIGNING_CERT_PASSWORD }}
+        run: |
+          $pfxPath = Join-Path $env:RUNNER_TEMP 'nexus-signing.pfx'
+          [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:SIGNING_CERT_BASE64))
+          $sdk = Get-ChildItem "${env:ProgramFiles(x86)}\\Windows Kits\\10\\bin" -Filter signtool.exe -Recurse |
+            Where-Object { $_.FullName -match '\\x64\\signtool.exe$' } |
+            Sort-Object FullName -Descending |
+            Select-Object -First 1
+          if (-not $sdk) { throw "Windows SDK signtool.exe was not found." }
+          $targets = @(
+            "desktop/dist/NEXUS-Vault/NEXUS-Vault.exe",
+            "desktop/dist/installer/NEXUS-Vault-Setup.exe"
+          )
+          foreach ($target in $targets) {
+            & $sdk.FullName sign /fd SHA256 /td SHA256 /tr http://timestamp.digicert.com /f $pfxPath /p $env:SIGNING_CERT_PASSWORD $target
+            if ($LASTEXITCODE -ne 0) { throw "Signing failed for $target" }
+            & $sdk.FullName verify /pa /v $target
+            if ($LASTEXITCODE -ne 0) { throw "Signature verification failed for $target" }
+          }
+          Remove-Item $pfxPath -Force
+
+      - name: Record signing state and SHA-256 release hashes
+        shell: pwsh
+        run: |
+          $installer = "desktop/dist/installer/NEXUS-Vault-Setup.exe"
+          $app = "desktop/dist/NEXUS-Vault/NEXUS-Vault.exe"
+          $signed = (Get-AuthenticodeSignature $installer).Status -eq "Valid" -and
+                    (Get-AuthenticodeSignature $app).Status -eq "Valid"
+          $lines = @(
+            "Signing status: $(if ($signed) { 'Authenticode signature verified' } else { 'UNSIGNED - no trusted signing certificate was configured' })",
+            "",
+            "SHA-256  File"
+          )
+          $lines += "$( (Get-FileHash $installer -Algorithm SHA256).Hash )  NEXUS-Vault-Setup.exe"
+          $lines += "$( (Get-FileHash $app -Algorithm SHA256).Hash )  NEXUS-Vault.exe"
+          $lines | Set-Content "desktop/dist/installer/SHA256SUMS.txt" -Encoding ascii
+          Get-Content "desktop/dist/installer/SHA256SUMS.txt"
+
+      - name: Upload installable Windows setup and verification manifest
         uses: actions/upload-artifact@v4
         with:
           name: NEXUS-Vault-Installer
-          path: desktop/dist/installer/NEXUS-Vault-Setup.exe
+          path: |
+            desktop/dist/installer/NEXUS-Vault-Setup.exe
+            desktop/dist/installer/SHA256SUMS.txt
           if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload dependency audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXUS-Vault-Dependency-Audit
+          path: |
+            desktop/pip-audit-report.json
+            desktop/pip-audit-status.txt
+          if-no-files-found: warn
           retention-days: 14
 
       - name: Upload portable Windows build
