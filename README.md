@@ -10,18 +10,22 @@ A GitHub Actions workflow at `.github/workflows/pages.yml` deploys the `portfoli
 
 The contact email has intentionally not been invented. Add a verified public email address before enabling the contact link.
 
-## Planned desktop application structure
+## Desktop application implementation
 
-- `nexus/` — desktop application, authentication, vault, database, security and hardware integration.
-- `firmware/` — Arduino UNO R3 firmware.
-- `tests/` — automated tests.
-- `docs/` — security and verification notes.
+The desktop foundation is now being developed under `desktop/`:
 
-**Important:** The desktop application source and firmware have not yet been committed to this repository. The portfolio is the first implementation milestone, not a complete desktop release.
+- `desktop/nexus_core/crypto.py` — AES-256-GCM encryption core with Scrypt key derivation.
+- `desktop/nexus_core/database.py` — SQLite schema for vault metadata, encrypted names, audit events and settings.
+- `desktop/nexus_core/auth.py` — master-password verifier, persistent failed-login lockout and in-memory expiring sessions.
+- `desktop/nexus_core/hardware.py` — fail-closed Arduino USB-presence handshake (Mode A).
+- `desktop/nexus_ui/` and `desktop/main.py` — initial PySide6 setup/login flow and dashboard.
+- `desktop/tests/` — unit tests for crypto, database, authentication and serial protocol behavior.
+
+This is an **in-progress foundation**, not a complete vault release. The GUI currently supports master-password setup/login, USB presence gating, session expiry and vault creation. Encrypted file import/export, secure deletion, settings/security center, packaging, and end-to-end verification remain outstanding. The newly committed desktop tests have not yet been executed against this repository revision.
 
 ## Hardware verification baseline
 
-The previously tested Windows setup used an Arduino UNO R3 over USB serial at 9600 baud on COM11. USB-presence verification was exercised with repeated `NEXUS:PONG:UNO-R3-v1` responses, and login was blocked when the board was disconnected. The reported baseline was 15 passing tests on the earlier local source revision. These results must be re-run against the exact source revision before release.
+The earlier local Windows setup used an Arduino UNO R3 over USB serial at 9600 baud on COM11. A prior local source revision reportedly received repeated `NEXUS:PONG:UNO-R3-v1` responses and blocked login when the board was disconnected; 15 tests passed on that earlier revision. The current committed serial client expects `NEXUS:PING` and the exact `NEXUS:PONG:UNO-R3-v1` response. Compatibility with the currently installed firmware and the committed source has not yet been re-verified.
 
 USB-presence mode is the supported mode for this build plan. Challenge-response provisioning is incomplete and must remain disabled. No claim of production security certification is made.
 
@@ -31,6 +35,9 @@ USB-presence mode is the supported mode for this build plan. Challenge-response 
 - [x] Responsive public portfolio source
 - [x] GitHub Pages deployment workflow
 - [ ] Verify portfolio in a browser and publish Pages
-- [ ] Integrate and commit the desktop application source
-- [ ] Re-run desktop, hardware and security tests against the committed source
+- [x] Commit the initial desktop core, SQLite/authentication layers, Arduino presence client and PySide6 dashboard
+- [ ] Verify the serial command/response against the installed Arduino firmware
+- [ ] Run the committed desktop test suite and fix any failures
+- [ ] Implement encrypted file import, listing, export and safe deletion flows
+- [ ] Add security center/settings and end-to-end tests
 - [ ] Build and verify the Windows executable
