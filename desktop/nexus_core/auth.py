@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hmac
+import sqlite3
 import secrets
 import time
 from dataclasses import dataclass
@@ -91,13 +92,14 @@ class AuthManager:
                        VALUES(1, ?, ?)""",
                     (salt, verifier),
                 )
-            except __import__("sqlite3").IntegrityError as exc:
+            except sqlite3.IntegrityError as exc:
                 raise AuthenticationError(
                     "A master password is already configured"
                 ) from exc
 
     def authenticate(self, password: str) -> Session:
         now = self._clock()
+        valid = False
         with self.database.connection() as db:
             row = db.execute(
                 """SELECT salt, verifier, failed_attempts, locked_until
@@ -125,12 +127,14 @@ class AuthManager:
                        WHERE singleton_id = 1""",
                     (0 if locked_until else failures, locked_until),
                 )
-                raise AuthenticationError("Incorrect master password")
-            db.execute(
-                """UPDATE master_credential
-                   SET failed_attempts = 0, locked_until = 0
-                   WHERE singleton_id = 1"""
-            )
+            else:
+                db.execute(
+                    """UPDATE master_credential
+                       SET failed_attempts = 0, locked_until = 0
+                       WHERE singleton_id = 1"""
+                )
+        if not valid:
+            raise AuthenticationError("Incorrect master password")
         token = secrets.token_urlsafe(32)
         session = Session(
             token=token,
