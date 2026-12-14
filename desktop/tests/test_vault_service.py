@@ -56,7 +56,8 @@ def test_delete_removes_encrypted_blob_and_metadata(vault):
     assert service.delete_file(record_id) is True
     assert not stored.exists()
     assert database.list_records(vault_id) == []
-    assert service.delete_file(record_id) is False if False else True
+    with pytest.raises(VaultServiceError):
+        service.delete_file(record_id)
 
 
 def test_rejects_invalid_vault_and_record_paths(vault):
