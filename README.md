@@ -60,9 +60,9 @@ For normal installation, run `NEXUS-Vault-Setup.exe` and follow the installer. T
 
 ## Security and release roadmap
 
-See [docs/SECURITY-AND-RELEASE-ROADMAP.md](./docs/SECURITY-AND-RELEASE-ROADMAP.md) for the complete remaining checklist and release gates. The [cloud sync architecture](./docs/CLOUD-SYNC-ARCHITECTURE.md) specifies a client-side-encrypted, ciphertext-only service; it is a design proposal, not a deployed backend. Hosting provider, region, identity, retention and recovery decisions are still required. [Endpoint security and deletion policy](./docs/ENDPOINT-SECURITY-AND-DELETION.md) documents the malware/keylogger boundary and why ordinary SSD deletion is not physical secure erasure.
+See [docs/SECURITY-AND-RELEASE-ROADMAP.md](./docs/SECURITY-AND-RELEASE-ROADMAP.md) for the complete remaining checklist and release gates. The [cloud sync architecture](./docs/CLOUD-SYNC-ARCHITECTURE.md) describes the client-side-encrypted design. Supabase is now the selected provider; an initial owner-scoped SQL migration, private ciphertext bucket policies and Python cloud transport are committed. The migration is not deployed, the transport is not wired into the desktop UI, and no live sync is available. See [Supabase setup](./docs/SUPABASE-SETUP.md) and [cloud security tests](./docs/SUPABASE-SECURITY-TESTS.md). [Endpoint security and deletion policy](./docs/ENDPOINT-SECURITY-AND-DELETION.md) documents the malware/keylogger boundary and why ordinary SSD deletion is not physical secure erasure.
 
-Cloud synchronization and remote access are not implemented. They will not be added as unauthenticated shortcuts. Stronger hardware authentication requires a secure provisioning design; a secret stored in ordinary UNO flash is not tamper-resistant.
+Cloud synchronization and remote access are not yet usable: the Supabase migration is not deployed and the initial transport is not connected to the UI. They will not be enabled as unauthenticated shortcuts. Stronger hardware authentication requires a secure provisioning design; a secret stored in ordinary UNO flash is not tamper-resistant.
 
 ## Current status
 
@@ -82,8 +82,11 @@ Cloud synchronization and remote access are not implemented. They will not be ad
 - [ ] Design and test cryptographic challenge-response with an honest hardware trust model
 - [x] Document client-side-encrypted cloud sync and authenticated remote API architecture (implementation/deployment pending)
 - [x] Document endpoint compromise/keylogger limitations and honest SSD deletion claims
-- [ ] Decide cloud provider, identity, data region, retention and recovery model before implementation
-- [ ] Implement and test authenticated cloud sync API and ciphertext object storage
+- [x] Select Supabase and add initial owner-scoped RLS schema/private ciphertext bucket migration
+- [x] Add initial Python cloud transport with client-side encryption, Auth, ciphertext hash verification and best-effort cleanup
+- [ ] Configure and deploy a real Supabase project; run two-account isolation tests
+- [ ] Integrate cloud account and sync flows into the desktop UI; secure token persistence/device revocation
+- [ ] Add resumable large-file uploads, retries, version conflicts and account recovery/deletion workflows
 - [ ] Implement remote account access only through the authenticated cloud API; no inbound desktop control port
 - [ ] Complete endpoint hardening, dependency/provenance review and signed release process
 - [ ] Design and test per-file key management/crypto-erasure; do not claim physical SSD erasure
