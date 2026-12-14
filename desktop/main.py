@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QApplication, QDialog, QLineEdit, QMessageBox, QVB
 from nexus_core.auth import AuthManager, AuthenticationError
 from nexus_core.database import Database, default_database_path
 from nexus_core.hardware import ArduinoController, HardwareError
+from nexus_core.vault_service import VaultService
 from nexus_ui.main_window import MainWindow
 
 
@@ -99,7 +100,9 @@ def main() -> int:
         )
         return 2
 
-    window = MainWindow(database, auth, session.token)
+    storage_root = default_database_path().parent / "encrypted-files"
+    vault_service = VaultService(database, storage_root)
+    window = MainWindow(database, auth, session.token, vault_service)
     window.show()
     return app.exec()
 
