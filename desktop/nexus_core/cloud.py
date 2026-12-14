@@ -50,7 +50,7 @@ def _safe_filename(value: str) -> str:
         or name in {".", ".."}
         or name[-1:] in {" ", "."}
         or any(ord(ch) < 32 or ch in '<>:"|?*' for ch in name)
-        or re.match(r"^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\\.|$)", name, re.I)
+        or re.match(r"^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)", name, re.I)
     ):
         raise CloudVaultError("Stored filename is not safe on Windows")
     return name
