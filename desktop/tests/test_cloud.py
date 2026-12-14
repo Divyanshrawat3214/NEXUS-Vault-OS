@@ -53,6 +53,7 @@ class Query:
 
     def execute(self):
         if self.table == "nexus_vaults" and self.payload:
+            self.client.vault_payload = self.payload
             return SimpleNamespace(data=[{"id": VAULT_ID}])
         if self.table == "nexus_vault_objects" and self.payload:
             self.client.object_payload = self.payload
@@ -86,6 +87,7 @@ class FakeClient:
         self.removed = []
         self.deleted_rows = []
         self.object_payload = None
+        self.vault_payload = None
         self.object_row = None
         self.auth = SimpleNamespace(
             sign_up=lambda payload: payload,
@@ -116,8 +118,9 @@ def test_cloud_vault_name_is_encrypted_before_insert():
     fake = FakeClient()
     gateway = make_gateway(fake)
     gateway.create_vault("Private Vault", "master password")
-    encrypted = base64.b64decode(fake.client.payload["encrypted_name"]) if hasattr(fake, "client") else None
-    assert fake.payload["encrypted_name"] != "Private Vault"
+    encrypted = base64.b64decode(fake.vault_payload["encrypted_name"])
+    assert decrypt_bytes(encrypted, "master password") == b"Private Vault"
+    assert fake.vault_payload["encrypted_name"] != "Private Vault"
 
 
 def test_upload_sends_only_ciphertext_and_encrypted_filename(tmp_path):
@@ -134,7 +137,7 @@ def test_upload_sends_only_ciphertext_and_encrypted_filename(tmp_path):
     assert "personal-secret.txt" not in path
     assert fake.object_payload["encrypted_filename"] != "personal-secret.txt"
     assert fake.object_payload["ciphertext_sha256"] == hashlib.sha256(ciphertext).hexdigest()
-    assert fake.object_payload["owner_id"] is None
+    assert "owner_id" not in fake.object_payload
 
 
 def test_download_checks_hash_and_decrypts(tmp_path):
